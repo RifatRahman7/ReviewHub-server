@@ -30,10 +30,53 @@ const client = new MongoClient(uri, {
 async function run() {
     try {
         await client.connect();
+        const db = client.db("reviewHub");
+        const serviceCollection = db.collection("services");
+
+        app.get('/services', async (req, res) => {
+            try {
+                const services = await serviceCollection.find().toArray();
+                res.send(services);
+                console.log(services)
+            } catch (error) {
+                console.error('Failed to fetch services:', error);
+                res.status(500).send({ message: 'Server error while fetching services' });
+            }
+        });
+         app.get('/services/:id', async (req, res) => {
+            const id = req.params.id;
+            try {
+                const service = await serviceCollection.findOne({ _id: new ObjectId(id) });
+                if (!service) {
+                    return res.status(404).send({ error: 'Service not found' });
+                }
+                res.send(service);
+            } catch (error) {
+                console.error('Failed to fetch service by ID:', error);
+                res.status(500).send({ error: 'Server error while fetching service' });
+            }
+        });
+        app.post('/services', async (req, res) => {
+            try {
+                const newService = req.body;
+                const result = await serviceCollection.insertOne(newService);
+                res.send({ insertedId: result.insertedId });
+            } catch (error) {
+                console.error(error);
+                res.status(500).send({ error: 'Failed to add service' });
+            }
+        });
+
+        app.get('/services', async (req, res) => {
+            const services = await serviceCollection.find().toArray();
+            res.send(services);
+        });
+
         await client.db("admin").command({ ping: 1 });
         console.log("Pinged your deployment. You successfully connected to MongoDB!");
     } finally {
-        //await client.close();
+        // await client.close();
     }
 }
+
 run().catch(console.dir);

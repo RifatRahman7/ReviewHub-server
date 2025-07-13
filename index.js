@@ -66,14 +66,12 @@ async function run() {
                 res.status(500).send({ error: 'Failed to add service' });
             }
         });
-        // new my service
         app.get('/my-services', async (req, res) => {
             const email = req.query.email;
             const services = await serviceCollection.find({ userEmail: email }).toArray();
             res.send(services);
         });
 
-        // PATCH to update service
         app.patch('/services/:id', async (req, res) => {
             const id = req.params.id;
             const updates = req.body;
@@ -83,8 +81,6 @@ async function run() {
             );
             res.send(result);
         });
-
-        // DELETE service
         app.delete('/services/:id', async (req, res) => {
             const id = req.params.id;
             const result = await serviceCollection.deleteOne({ _id: new ObjectId(id) });

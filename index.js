@@ -43,7 +43,7 @@ async function run() {
                 res.status(500).send({ message: 'Server error while fetching services' });
             }
         });
-         app.get('/services/:id', async (req, res) => {
+        app.get('/services/:id', async (req, res) => {
             const id = req.params.id;
             try {
                 const service = await serviceCollection.findOne({ _id: new ObjectId(id) });
@@ -65,6 +65,30 @@ async function run() {
                 console.error(error);
                 res.status(500).send({ error: 'Failed to add service' });
             }
+        });
+        // new my service
+        app.get('/my-services', async (req, res) => {
+            const email = req.query.email;
+            const services = await serviceCollection.find({ userEmail: email }).toArray();
+            res.send(services);
+        });
+
+        // PATCH to update service
+        app.patch('/services/:id', async (req, res) => {
+            const id = req.params.id;
+            const updates = req.body;
+            const result = await serviceCollection.updateOne(
+                { _id: new ObjectId(id) },
+                { $set: updates }
+            );
+            res.send(result);
+        });
+
+        // DELETE service
+        app.delete('/services/:id', async (req, res) => {
+            const id = req.params.id;
+            const result = await serviceCollection.deleteOne({ _id: new ObjectId(id) });
+            res.send(result);
         });
 
         app.get('/services', async (req, res) => {

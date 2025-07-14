@@ -17,7 +17,6 @@ admin.initializeApp({
     credential: admin.credential.cert(serviceAccount)
 });
 
-// Middleware in backend
 const verifyFirebaseToken = async (req, res, next) => {
     const authHeader = req.headers.authorization;
 

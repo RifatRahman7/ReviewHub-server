@@ -9,6 +9,32 @@ const port = process.env.PORT || 3000;
 // Middleware
 app.use(cors());
 app.use(express.json());
+var admin = require("firebase-admin");
+
+var serviceAccount = require("./service_key.json");
+
+admin.initializeApp({
+    credential: admin.credential.cert(serviceAccount)
+});
+
+// Middleware in backend
+const verifyFirebaseToken = async (req, res, next) => {
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader?.startsWith('Bearer ')) {
+        return res.status(401).send({ message: 'Unauthorized' });
+    }
+
+    const token = authHeader.split(' ')[1];
+    try {
+        const decoded = await admin.auth().verifyIdToken(token);
+        req.user = decoded;
+        next();
+    } catch (err) {
+        console.error(err);
+        res.status(403).send({ message: 'Forbidden' });
+    }
+};
 
 app.get('/', (req, res) => {
     res.send('ReviewHub server is running!');
@@ -17,6 +43,9 @@ app.get('/', (req, res) => {
 app.listen(port, () => {
     console.log(`Server is running on port ${port}`);
 });
+
+
+
 
 // MongoDB connection
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.gle9ffl.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
@@ -67,7 +96,7 @@ async function run() {
             }
         });
 
-        app.get('/my-services', async (req, res) => {
+        app.get('/my-services',verifyFirebaseToken, async (req, res) => {
             const email = req.query.email;
             try {
                 const services = await serviceCollection.find({ userEmail: email }).toArray();
@@ -77,7 +106,7 @@ async function run() {
             }
         });
 
-        app.patch('/services/:id', async (req, res) => {
+        app.patch('/services/:id',verifyFirebaseToken, async (req, res) => {
             const id = req.params.id;
             const updates = req.body;
             try {
@@ -91,7 +120,7 @@ async function run() {
             }
         });
 
-        app.delete('/services/:id', async (req, res) => {
+        app.delete('/services/:id',verifyFirebaseToken, async (req, res) => {
             const id = req.params.id;
             try {
                 const result = await serviceCollection.deleteOne({ _id: new ObjectId(id) });
@@ -102,7 +131,7 @@ async function run() {
         });
 
         // Get reviews for a service
-        app.get('/reviews/:serviceId', async (req, res) => {
+        app.get('/reviews/:serviceId',verifyFirebaseToken, async (req, res) => {
             const serviceId = req.params.serviceId;
             try {
                 const reviews = await reviewCollection
@@ -116,7 +145,7 @@ async function run() {
         });
 
         // Get reviews by user
-        app.get('/user-reviews', async (req, res) => {
+        app.get('/user-reviews',verifyFirebaseToken, async (req, res) => {
             const email = req.query.email;
             try {
                 const userReviews = await reviewCollection
@@ -167,7 +196,7 @@ async function run() {
         });
 
         await client.db("admin").command({ ping: 1 });
-        console.log("✅ Connected to MongoDB!");
+        console.log("Connected to MongoDB!");
 
     } finally {
         // await client.close(); 

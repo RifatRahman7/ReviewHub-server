@@ -91,6 +91,36 @@ async function run() {
             const services = await serviceCollection.find().toArray();
             res.send(services);
         });
+        // review
+        const reviewCollection = db.collection("reviews");
+
+        app.get('/reviews/:serviceId', async (req, res) => {
+            const serviceId = req.params.serviceId;
+            try {
+                const reviews = await reviewCollection
+                    .find({ serviceId })
+                    .sort({ date: -1 })
+                    .toArray();
+                res.send(reviews);
+            } catch (err) {
+                console.error('Error fetching reviews:', err);
+                res.status(500).send({ message: 'Failed to fetch reviews' });
+            }
+        });
+
+        // Post a new review
+        app.post('/reviews', async (req, res) => {
+            const review = req.body;
+            try {
+                const result = await reviewCollection.insertOne(review);
+                res.send({ insertedId: result.insertedId });
+            } catch (err) {
+                console.error('Error posting review:', err);
+                res.status(500).send({ message: 'Failed to post review' });
+            }
+        });
+
+
 
         await client.db("admin").command({ ping: 1 });
         console.log("Pinged your deployment. You successfully connected to MongoDB!");

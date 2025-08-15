@@ -95,7 +95,7 @@ async function run() {
             }
         });
 
-        app.get('/my-services',verifyFirebaseToken, async (req, res) => {
+        app.get('/my-services', verifyFirebaseToken, async (req, res) => {
             const email = req.query.email;
             try {
                 const services = await serviceCollection.find({ userEmail: email }).toArray();
@@ -105,7 +105,23 @@ async function run() {
             }
         });
 
-        app.patch('/services/:id',verifyFirebaseToken, async (req, res) => {
+        app.get('/services', async (req, res) => {
+            try {
+                const limit = parseInt(req.query.limit) || 0;
+                let cursor = serviceCollection.find();
+
+                if (limit > 0) {
+                    cursor = cursor.limit(limit);
+                }
+
+                const services = await cursor.toArray();
+                res.send(services);
+            } catch (error) {
+                res.status(500).send({ message: 'Failed to fetch services' });
+            }
+        });
+
+        app.patch('/services/:id', verifyFirebaseToken, async (req, res) => {
             const id = req.params.id;
             const updates = req.body;
             try {
@@ -119,7 +135,7 @@ async function run() {
             }
         });
 
-        app.delete('/services/:id',verifyFirebaseToken, async (req, res) => {
+        app.delete('/services/:id', verifyFirebaseToken, async (req, res) => {
             const id = req.params.id;
             try {
                 const result = await serviceCollection.deleteOne({ _id: new ObjectId(id) });
@@ -130,7 +146,7 @@ async function run() {
         });
 
         // Get reviews for a service
-        app.get('/reviews/:serviceId',verifyFirebaseToken, async (req, res) => {
+        app.get('/reviews/:serviceId', verifyFirebaseToken, async (req, res) => {
             const serviceId = req.params.serviceId;
             try {
                 const reviews = await reviewCollection
@@ -144,7 +160,7 @@ async function run() {
         });
 
         // Get reviews by user
-        app.get('/user-reviews',verifyFirebaseToken, async (req, res) => {
+        app.get('/user-reviews', verifyFirebaseToken, async (req, res) => {
             const email = req.query.email;
             try {
                 const userReviews = await reviewCollection
